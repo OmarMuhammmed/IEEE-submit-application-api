@@ -35,8 +35,14 @@ In Railway Dashboard → Variables tab, add:
 ```
 SECRET_KEY=<generate-with-command-below>
 FLASK_ENV=production
-CORS_ORIGINS=*
+CORS_ORIGINS=https://ieeeocs.netlify.app
 MAX_CONTENT_LENGTH=16777216
+```
+
+**Note:** For multiple domains, separate with commas:
+
+```
+CORS_ORIGINS=https://ieeeocs.netlify.app,http://localhost:3000
 ```
 
 **Generate SECRET_KEY:**

@@ -342,20 +342,87 @@ fetch(`http://localhost:5000/api/applications/${applicationId}`)
 
 ---
 
+#### 5. Download/View CV File
+
+Download or view an uploaded CV file.
+
+**Endpoint**: `GET /api/uploads/<filename>`
+
+**URL Parameters**:
+
+- `filename` (string): The CV filename (obtained from application data)
+
+**Example Request** (cURL):
+
+```bash
+curl -X GET http://localhost:5000/api/uploads/550e8400-e29b-41d4-a716-446655440000_cv.pdf
+```
+
+**Example Request** (Browser):
+
+```
+http://localhost:5000/api/uploads/550e8400-e29b-41d4-a716-446655440000_cv.pdf
+```
+
+**Example Request** (JavaScript/Fetch):
+
+```javascript
+const cvFileUrl = "/api/uploads/550e8400-e29b-41d4-a716-446655440000_cv.pdf";
+
+// Download file
+fetch(`http://localhost:5000${cvFileUrl}`)
+  .then((response) => response.blob())
+  .then((blob) => {
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "cv.pdf";
+    a.click();
+  });
+
+// Or open in new tab
+window.open(`http://localhost:5000${cvFileUrl}`, "_blank");
+```
+
+**Success Response** (`200 OK`):
+
+- Returns the file content with appropriate Content-Type header
+- PDF files can be viewed directly in browser
+- Other files will download
+
+**Error Response** (`404 Not Found`):
+
+```json
+{
+  "error": "File not found"
+}
+```
+
+**Status Codes**:
+
+- `200 OK`: File found and returned
+- `404 Not Found`: File not found
+- `500 Internal Server Error`: Server error
+
+**Note**: The `cvFileUrl` field is automatically included in application responses for easy access.
+
+---
+
 ## Data Models
 
 ### Application
 
-| Field       | Type              | Description                             |
-| ----------- | ----------------- | --------------------------------------- |
-| id          | string (UUID)     | Unique identifier                       |
-| fullName    | string            | Applicant's full name                   |
-| email       | string            | Applicant's email                       |
-| phone       | string            | Applicant's phone number                |
-| faculty     | string            | Applicant's faculty/department          |
-| cvFile      | string (nullable) | Filename of uploaded CV                 |
-| submittedAt | datetime          | Submission timestamp (ISO 8601)         |
-| status      | string            | Application status (default: "pending") |
+| Field       | Type              | Description                                      |
+| ----------- | ----------------- | ------------------------------------------------ |
+| id          | string (UUID)     | Unique identifier                                |
+| fullName    | string            | Applicant's full name                            |
+| email       | string            | Applicant's email                                |
+| phone       | string            | Applicant's phone number                         |
+| faculty     | string            | Applicant's faculty/department                   |
+| cvFile      | string (nullable) | Filename of uploaded CV                          |
+| cvFileUrl   | string (nullable) | URL to download/view CV (e.g., /api/uploads/...) |
+| submittedAt | datetime          | Submission timestamp (ISO 8601)                  |
+| status      | string            | Application status (default: "pending")          |
 
 ---
 

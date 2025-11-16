@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
@@ -24,7 +24,12 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 # CORS Configuration
 cors_origins = os.environ.get('CORS_ORIGINS', '*')
-CORS(app, origins=cors_origins if cors_origins != '*' else '*')
+if cors_origins != '*':
+    # Support multiple origins separated by comma
+    origins_list = [origin.strip() for origin in cors_origins.split(',')]
+    CORS(app, origins=origins_list)
+else:
+    CORS(app, origins='*')
 
 db = SQLAlchemy(app)
 
@@ -51,7 +56,8 @@ def home():
         'endpoints': {
             'POST /api/applications': 'Submit new application',
             'GET /api/applications': 'Get all applications',
-            'GET /api/applications/<id>': 'Get specific application'
+            'GET /api/applications/<id>': 'Get specific application',
+            'GET /api/uploads/<filename>': 'Download/view CV file'
         }
     })
 
@@ -94,6 +100,7 @@ def create_application():
                 'phone': new_app.phone,
                 'faculty': new_app.faculty,
                 'cvFile': new_app.cv_file,
+                'cvFileUrl': f'/api/uploads/{new_app.cv_file}' if new_app.cv_file else None,
                 'submittedAt': new_app.submitted_at.isoformat(),
                 'status': new_app.status
             }
@@ -116,6 +123,7 @@ def get_applications():
                     'phone': app.phone,
                     'faculty': app.faculty,
                     'cvFile': app.cv_file,
+                    'cvFileUrl': f'/api/uploads/{app.cv_file}' if app.cv_file else None,
                     'submittedAt': app.submitted_at.isoformat(),
                     'status': app.status
                 } for app in apps
@@ -136,11 +144,22 @@ def get_application(app_id):
                 'phone': app_obj.phone,
                 'faculty': app_obj.faculty,
                 'cvFile': app_obj.cv_file,
+                'cvFileUrl': f'/api/uploads/{app_obj.cv_file}' if app_obj.cv_file else None,
                 'submittedAt': app_obj.submitted_at.isoformat(),
                 'status': app_obj.status
             }), 200
         else:
             return jsonify({'error': 'Application not found'}), 404
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/uploads/<filename>', methods=['GET'])
+def download_file(filename):
+    """Download or view uploaded CV files"""
+    try:
+        return send_from_directory(app.config['UPLOAD_FOLDER'], filename, as_attachment=False)
+    except FileNotFoundError:
+        return jsonify({'error': 'File not found'}), 404
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
